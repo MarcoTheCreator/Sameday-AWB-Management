@@ -52,7 +52,7 @@ export const dataProvider: DataProvider = {
     if (resource === 'client-awb-list' && filter.createdOn) {
       const date = new Date(filter.createdOn);
       const startDate = new Date(date.setHours(0, 0, 0, 0));
-      const endDate = new Date(date.setHours(23, 59, 59, 999));
+      const endDate = new Date(date.setHours(23, 59, 59, 99));
 
       delete processedFilter.createdOn;
       processedFilter.startTimestamp = Math.floor(startDate.getTime() / 1000);
@@ -150,9 +150,10 @@ export const dataProvider: DataProvider = {
 
       return makeRequest.post('/api/awb', {
         pickupPoint: params.data.pickupPointId,
-        packageType: 0,
+        packageType: params.data.packageType,
         packageWeight: product.weight,
         service: params.data.service,
+        oohLastMile: params.data.oohLastMile,
         awbPayment: 1,
         cashOnDelivery: product.price,
         insuredValue: 0,

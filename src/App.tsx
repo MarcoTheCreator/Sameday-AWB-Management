@@ -4,12 +4,12 @@ import { dataProvider } from "./dataProvider";
 import UserIcon from "@mui/icons-material/Group";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import PlaceIcon from '@mui/icons-material/Place';
-import { Dashboard } from "./Dashboard";
+import { Dashboard } from "./Routes/Dashboard";
 import { authProvider } from "./authProvider";
-import { pickupPoints } from "./pickupPoints";
-import { AwbCreate, awbsList } from "./awbs";
-import { ProductList } from "./products";
-import { ClientList } from "./clients";
+import { pickupPoints } from "./Routes/pickupPoints";
+import { AwbCreate, awbsList } from "./Routes/awbs";
+import { ProductList } from "./Routes/products";
+import { ClientList } from "./Routes/clients";
 import { myTheme } from "./myTheme";
 
 
