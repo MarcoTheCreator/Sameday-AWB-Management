@@ -89,14 +89,15 @@ export const AwbCreate = () => {
     const [showClientPreview, setShowClientPreview] = useState(false);
     const [showProductPreview, setShowProductPreview] = useState(false);
     const [oohName, setOohName] = useState<string | null>(null);
-    const [nextTabPage, setNextTabPage] = useState<number | null>(null);
 
     const { data: clientData } = useGetOne('clients', { id: selectedClientId });
     const { data: productData } = useGetOne('products', { id: selectedProductId });
     const [create] = useCreate();
 
-    const methods = useForm();
-    const { setValue } = methods;
+    const methods = useForm({shouldUnregister: false});
+    const { register, watch, setValue } = methods;
+    const selectedService = watch('service');
+    const selectedPackageType = watch('packageType');
 
     const notify = useNotify();
     const redirect = useRedirect();
@@ -120,6 +121,7 @@ export const AwbCreate = () => {
 
     const handleComplete = () => {
         const data = methods.getValues();
+        console.log(data);
         create('client-awb-list', {data}, 
             {
                 onSuccess: () => {
@@ -132,7 +134,7 @@ export const AwbCreate = () => {
                 }
 
             }
-        );   
+        );
     };
 
     const tabChanged = ({
@@ -145,15 +147,25 @@ export const AwbCreate = () => {
         console.log(prevIndex, nextIndex);
     };
 
-    const isServiceSelected = (): boolean => {
-        const service = methods.getValues('service');
-        if(service == null) {
-            console.log('kkkk')
-            return false;
-        }
-        console.log(service)
+    const isClientSelected = () => {
+        const clientId = methods.getValues('clientId');
+        const result: boolean = clientId === undefined ? false : true;
 
-        return true;
+        return result;
+    }
+
+    const isProductSelected = () => {
+        const productId = methods.getValues('productId');
+        const result: boolean = productId === undefined ? false : true;
+
+        return result;
+    }
+
+    const isPickupPointSelected = () => {
+        const pickupPointId = methods.getValues('pickupPointId');
+        const result: boolean = pickupPointId === undefined ? false : true;
+
+        return result;
     }
 
     const tabChangeErrMsg = () => {
@@ -162,9 +174,9 @@ export const AwbCreate = () => {
 
     const handleServiceInput = (event: React.ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value;
-        setValue('service', value === 'check-address' ? '7' : '15');
+        setValue('service', value);
 
-        if (value === 'check-easybox') {
+        if (value === '15') {
 
             const clientId = "e3aff034-224d-4af3-8520-9e6a1d75ee14";//each integrator will have an unique clientId
             const countryCode = "RO";//country for which the plugin is used
@@ -194,6 +206,7 @@ export const AwbCreate = () => {
                 setOohName(msg.name);
                 setValue('oohLastMile', msg.lockerId);
                 pluginInstance.close();
+                setValue('service', value);
             }
 
             pluginInstance.subscribe(handleLockerInput);
@@ -204,32 +217,10 @@ export const AwbCreate = () => {
         }
     };
 
-    const handlePackageInput = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const value = event.target.value;
-        let selectedPackage: number;
-
-        switch (value) {
-            case 'check-medium-package':
-                selectedPackage = 0;
-                break;
-            case 'check-small-package':
-                selectedPackage = 1;
-                break;
-            case 'check-large-package':
-                selectedPackage = 2;
-                break;
-            default:
-                selectedPackage = 0;
-                break;
-        }
-
-        setValue('packageType', selectedPackage)
-    };
-
     return (
         <Create mutationOptions={{ onSuccess }}>
             <FormProvider {...methods}>
-                <form onSubmit={methods.handleSubmit(handleComplete)}>
+                <form onSubmit={methods.handleSubmit(handleComplete)} style={{backgroundColor: '#d9f2fc'}}>
                     <FormWizard
                         shape="circle"
                         color="#027BCE"
@@ -237,15 +228,34 @@ export const AwbCreate = () => {
                         onTabChange={tabChanged}
                         backButtonText='Înapoi'
                         nextButtonText='Înainte'
+                        finishButtonText='Gata'
                     >
-                        <FormWizard.TabContent title="Metodă livrare">
+                        <FormWizard.TabContent title="Metodă livrare" icon="ti-truck">
                             <h1>Unde livrăm coletul ?</h1>
                             <div>
-                                <RadioGroup sx={{ display: 'flex', flexFlow: 'row', gap: '20px' }}>
-
-                                    <Card sx={{ display: 'flex', alignItems: 'center', width: '45%' }}>
+                                <RadioGroup 
+                                    sx={{ display: 'flex', flexFlow: 'row', gap: '20px' }}
+                                    aria-required="true"
+                                    name='service'
+                                    value={selectedService || ''}
+                                    onChange={handleServiceInput}
+                                >
+                                    <Card
+                                        sx={{ 
+                                            display: 'flex', 
+                                            alignItems: 'center', 
+                                            width: '45%',
+                                            border: selectedService === '15' ? '5px solid #027BCE' : '2px solid transparent',
+                                            borderRadius: '10px',
+                                            boxShadow: selectedService === '15' ? '0 0 10px rgba(2,123,206,0.3)' : '0 1px 3px rgba(0,0,0,0.1)',
+                                            transition: 'all 0.2s ease'
+                                        }}>
                                         <CardContent sx={{ flex: '1' }}>
-                                            <Radio value='check-easybox' onChange={handleServiceInput} name='radio-buttons' />
+                                            <Radio
+                                                {...register('service')} 
+                                                value='15'
+                                                checked={selectedService === '15'}
+                                            />
                                         </CardContent>
                                         <CardContent sx={{ flex: '2' }}>
                                             <h2>Livrare în easybox</h2>
@@ -257,9 +267,22 @@ export const AwbCreate = () => {
                                         </CardMedia>
                                     </Card>
 
-                                    <Card sx={{ display: 'flex', alignItems: 'center', width: '45%' }}>
+                                    <Card 
+                                        sx={{ 
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            width: '45%',
+                                            border: selectedService === '7' ? '5px solid #027BCE' : '2px solid transparent',
+                                            borderRadius: '10px',
+                                            boxShadow: selectedService === '7' ? '0 0 10px rgba(2,123,206,0.3)' : '0 1px 3px rgba(0,0,0,0.1)',
+                                            transition: 'all 0.2s ease'
+                                        }}>
                                         <CardContent sx={{ flex: '1' }}>
-                                            <Radio value='check-address' onChange={handleServiceInput} name='radio-buttons' />
+                                            <Radio
+                                                {...register('service')}
+                                                value='7'
+                                                checked={selectedService === '7'}
+                                            />
                                         </CardContent>
                                         <CardContent sx={{ flex: '2' }}>
                                             <h2>Livrare la adresă</h2>
@@ -271,22 +294,42 @@ export const AwbCreate = () => {
                                     </Card>
 
                                 </RadioGroup>
-                                <TextInput source="service" sx={{ display: 'none' }} />
                                 <NumberInput source="oohLastMile" sx={{ display: 'none' }} />
                             </div>
                         </FormWizard.TabContent>
 
                         <FormWizard.TabContent 
                             title="Dimensiuni colet"
+                            isValid={selectedService === undefined ? false : true}
+                            validationError={tabChangeErrMsg}
+                            icon="ti-package"
                         >
                             <h1>Specificații colet</h1>
 
                             <div>
-                                <RadioGroup sx={{ display: 'flex', flexFlow: 'row', gap: '20px' }}>
-
-                                    <Card sx={{ display: 'flex', alignItems: 'center', width: '30%' }}>
+                                <RadioGroup 
+                                    sx={{ display: 'flex', flexFlow: 'row', gap: '20px' }}
+                                    aria-required="true"
+                                    name='packageType'
+                                    value={selectedPackageType || ''}
+                                    onChange={(e) => setValue('packageType', e.target.value)}
+                                >
+                                    <Card 
+                                        sx={{ 
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            width: '30%',
+                                            border: selectedPackageType === '1' ? '5px solid #027BCE' : '2px solid transparent',
+                                            borderRadius: '10px',
+                                            boxShadow: selectedPackageType === '1' ? '0 0 10px rgba(2,123,206,0.3)' : '0 1px 3px rgba(0,0,0,0.1)',
+                                            transition: 'all 0.2s ease'
+                                        }}>
                                         <CardContent sx={{ flex: '1' }}>
-                                            <Radio value='check-small-package' onChange={handlePackageInput} name='radio-buttons' />
+                                            <Radio
+                                                {...register('packageType')}
+                                                value='1'// small package
+                                                checked={selectedPackageType === '1'}
+                                            />
                                         </CardContent>
                                         <CardContent sx={{ flex: '2' }}>
                                             <h2>Colet S</h2>
@@ -298,9 +341,22 @@ export const AwbCreate = () => {
                                         </CardMedia>
                                     </Card>
 
-                                    <Card sx={{ display: 'flex', alignItems: 'center', width: '30%' }}>
+                                    <Card 
+                                        sx={{ 
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            width: '30%',
+                                            border: selectedPackageType === '0' ? '5px solid #027BCE' : '2px solid transparent',
+                                            borderRadius: '10px',
+                                            boxShadow: selectedPackageType === '0' ? '0 0 10px rgba(2,123,206,0.3)' : '0 1px 3px rgba(0,0,0,0.1)',
+                                            transition: 'all 0.2s ease'
+                                        }}>
                                         <CardContent sx={{ flex: '1' }}>
-                                            <Radio value='check-medium-package' onChange={handlePackageInput} name='radio-buttons' />
+                                            <Radio 
+                                                {...register('packageType')}
+                                                value='0' // medium package
+                                                checked={selectedPackageType === '0'}
+                                            />
                                         </CardContent>
                                         <CardContent sx={{ flex: '2' }}>
                                             <h2>Colet M</h2>
@@ -312,9 +368,22 @@ export const AwbCreate = () => {
                                         </CardMedia>
                                     </Card>
 
-                                    <Card sx={{ display: 'flex', alignItems: 'center', width: '30%' }}>
+                                    <Card 
+                                        sx={{ 
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            width: '30%',
+                                            border: selectedPackageType === '2' ? '5px solid #027BCE' : '2px solid transparent',
+                                            borderRadius: '10px',
+                                            boxShadow: selectedPackageType === '2' ? '0 0 10px rgba(2,123,206,0.3)' : '0 1px 3px rgba(0,0,0,0.1)',
+                                            transition: 'all 0.2s ease'
+                                        }}>
                                         <CardContent sx={{ flex: '1' }}>
-                                            <Radio value='check-large-package' onChange={handlePackageInput} name='radio-buttons' />
+                                            <Radio 
+                                                {...register('packageType')}
+                                                value='2' // large package
+                                                checked={selectedPackageType === '2'}
+                                            />
                                         </CardContent>
                                         <CardContent sx={{ flex: '2' }}>
                                             <h2>Colet L</h2>
@@ -327,11 +396,15 @@ export const AwbCreate = () => {
                                     </Card>
 
                                 </RadioGroup>
-                                <NumberInput source="packageType" sx={{ display: 'none' }} />
                             </div>
                         </FormWizard.TabContent>
 
-                        <FormWizard.TabContent title="Destinatar">
+                        <FormWizard.TabContent 
+                            title="Destinatar"
+                            isValid={selectedPackageType === undefined ? false : true}
+                            validationError={tabChangeErrMsg}
+                            icon="ti-user"
+                        >
                             <h1>Cine va primi coletul ?</h1>
                             <p>Alege unul dintre clienții salvați:</p>
 
@@ -341,6 +414,8 @@ export const AwbCreate = () => {
                                         onChange={handleClientChange}
                                         optionText={(record) => `${record.name} (${record.email})`}
                                         sx={{ width: '30%' }}
+                                        isRequired={true}
+                                        disableClearable={true}
                                     />
                                 </ReferenceInput>
                                 <div className='create-awb-info-preview' style={{ display: showClientPreview ? 'flex' : 'none', gap: '20px' }}>
@@ -359,7 +434,12 @@ export const AwbCreate = () => {
                             </div>
                         </FormWizard.TabContent>
 
-                        <FormWizard.TabContent title="Produs">
+                        <FormWizard.TabContent 
+                            title="Produs"
+                            isValid={isClientSelected()}
+                            validationError={tabChangeErrMsg}
+                            icon="ti-shopping-cart"
+                        >
                             <h1>Ce produs vom livra ?</h1>
                             <p>Alege unul dintre produsele salvate:</p>
 
@@ -369,6 +449,8 @@ export const AwbCreate = () => {
                                         onChange={handleProductChange}
                                         optionText={(record) => `${record.name} (${record.price} RON)`}
                                         sx={{ width: '30%' }}
+                                        isRequired={true}
+                                        disableClearable={true}
                                     />
                                 </ReferenceInput>
                                 <div className='create-awb-info-preview' style={{ display: showProductPreview ? 'flex' : 'none', gap: '20px' }}>
@@ -381,7 +463,12 @@ export const AwbCreate = () => {
                             </div>
                         </FormWizard.TabContent>
 
-                        <FormWizard.TabContent title="Punct de ridicare">
+                        <FormWizard.TabContent 
+                            title="Punct de ridicare"
+                            isValid={isProductSelected()}
+                            validationError={tabChangeErrMsg}
+                            icon="ti-location-pin"
+                        >
                             <h1>De unde vom ridica produsul ?</h1>
                             <p>Alege unul dintre punctele de ridicare salvate:</p>
 
@@ -390,16 +477,26 @@ export const AwbCreate = () => {
                                     <AutocompleteInput
                                         optionText={(record) => `${record.alias} (ID: ${record.id})`}
                                         sx={{ width: '30%' }}
+                                        isRequired={true}
+                                        disableClearable={true}
                                     />
                                 </ReferenceInput>
                             </div>
                         </FormWizard.TabContent>
 
-                        <FormWizard.TabContent title="Generare AWB">
+                        <FormWizard.TabContent 
+                            title="Generare AWB"
+                            isValid={isPickupPointSelected()}
+                            validationError={tabChangeErrMsg}
+                            icon="ti-save"
+                        >
                             <SaveButton label='Generează AWB'/>
                         </FormWizard.TabContent>
 
                     </FormWizard>
+                    <style>{`
+                        @import url("https://cdn.jsdelivr.net/gh/lykmapipo/themify-icons@0.1.2/css/themify-icons.css");
+                    `}</style>
                 </form>
             </FormProvider>
         </Create>
