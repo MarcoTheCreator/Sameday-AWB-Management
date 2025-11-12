@@ -1,4 +1,4 @@
-# test-admin
+This is a custom AWB management system built using React-Admin. The app is communicating with Sameday's API, Sameday being a Romanian delivery company.
 
 ## Installation
 
@@ -14,12 +14,4 @@ Start the application in development mode by running:
 
 ```sh
 npm run dev
-```
-
-## Production
-
-Build the application in production mode by running:
-
-```sh
-npm run build
 ```
